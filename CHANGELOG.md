@@ -19,10 +19,14 @@ Repository, signing, and CI.
   <https://github.com/ri2ch/moonglass/releases/latest/download/Moonglass.apk>
 
 ### Verified
-- First CI run (`49673661797`) was green in 1m14s for the pre-signing commit.
+- Pre-signing CI run `49673661797` green in 1m14s.
+- Signing/stable-release CI run `49674466932` green in 1m29s.
+- `apksigner` confirmed the release certificate:
+  `CN=Moonglass, OU=Moonglass, O=Moonglass, L=Unknown, ST=Unknown, C=US`,
+  SHA-256 `d6f0c63088f885b65c0784f933a9a92063977b360b005531ef657ffa0a163482`.
+- Release `latest` is the only release, contains `Moonglass.apk` (677,166 bytes), and the
+  stable download URL returns HTTP 200 after redirects.
 - Keystore generated (RSA 4096, 10,000 days) and all four Actions secrets are present.
-- The signing/stable-release run is pending at the time of writing; this entry will be
-  corrected if it fails.
 
 ### Not verified
 - No device install or launch test from this environment.

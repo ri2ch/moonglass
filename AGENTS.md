@@ -88,6 +88,7 @@ alien-glyph time ring. It is not a grid of icons.
   <https://github.com/ri2ch/moonglass/releases/latest/download/Moonglass.apk>
 - Signing: JKS release key at `C:\Users\razer\moonglass-keystore\moonglass-release.jks`
   (outside the repo), alias `moonglass`, credentials in `credentials.txt` beside it.
+  Certificate SHA-256: `d6f0c63088f885b65c0784f933a9a92063977b360b005531ef657ffa0a163482`.
   GitHub Actions secrets: `KEYSTORE_B64`, `KEY_ALIAS`, `KEYSTORE_PASSWORD`,
   `KEY_PASSWORD`. **Back this folder up; losing the key means no future updates.**
   Never commit the keystore, the credentials file, or any password.
@@ -261,9 +262,9 @@ does not live in `MainActivity`.
 
 ## 9. Known issues (current, honest)
 
-- **Verified only by CI.** The first Phase 1A run (`49673661797`) was green in 1m14s for the
-  pre-signing commit; the signing/stable-release build must also be green before Phase 1A
-  is considered done. Nothing has been installed on a device from this environment.
+- **Verified by CI.** The pre-signing run (`49673661797`) was green in 1m14s, and the
+  signing/stable-release run (`49674466932`) was green in 1m29s with `apksigner` confirming
+  the release certificate. Nothing has been installed on a device from this environment.
 - Local `assembleRelease` without the signing env vars still falls back to the debug key.
   That is intentional for quick local installs but must never be distributed.
 - Learning data (launch counts) is in SharedPreferences, not SQLite.
