@@ -1,0 +1,35 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install Android platform
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" || true
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+      - name: Name the APK
+        run: cp app/build/outputs/apk/release/*.apk Moonglass.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moonglass
+          path: Moonglass.apk
+      - name: Publish release (direct APK link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "moonglass-${{ github.run_number }}" Moonglass.apk --title "Moonglass ${{ github.run_number }}" --notes "Download Moonglass.apk on your phone and install it."
