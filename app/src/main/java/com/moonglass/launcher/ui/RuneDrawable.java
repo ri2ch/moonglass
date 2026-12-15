@@ -1,4 +1,4 @@
-package com.moonglass.launcher;
+package com.moonglass.launcher.ui;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -6,11 +6,11 @@ import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
 
-final class RuneDrawable extends Drawable {
+public final class RuneDrawable extends Drawable {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int seed, size;
 
-    RuneDrawable(int seed, int color, int sizePx) {
+    public RuneDrawable(int seed, int color, int sizePx) {
         this.seed = seed;
         this.size = sizePx;
         p.setStyle(Paint.Style.STROKE);

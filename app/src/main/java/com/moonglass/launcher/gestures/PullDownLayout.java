@@ -1,4 +1,4 @@
-package com.moonglass.launcher;
+package com.moonglass.launcher.gestures;
 
 import android.content.Context;
 import android.view.MotionEvent;
@@ -9,8 +9,8 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 
 /** Drawer container: pull down (when the list is at its top) to dismiss. */
-final class PullDownLayout extends FrameLayout {
-    interface Callback { void onDismiss(); }
+public final class PullDownLayout extends FrameLayout {
+    public interface Callback { void onDismiss(); }
 
     private final int slop;
     private View scrollTarget;
@@ -19,13 +19,13 @@ final class PullDownLayout extends FrameLayout {
     private boolean dragging;
     private VelocityTracker vt;
 
-    PullDownLayout(Context c) {
+    public PullDownLayout(Context c) {
         super(c);
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
     }
 
-    void setScrollTarget(View v) { scrollTarget = v; }
-    void setCallback(Callback c) { cb = c; }
+    public void setScrollTarget(View v) { scrollTarget = v; }
+    public void setCallback(Callback c) { cb = c; }
 
     @Override public boolean onInterceptTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {

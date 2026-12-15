@@ -1,4 +1,4 @@
-package com.moonglass.launcher;
+package com.moonglass.launcher.ui;
 
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -6,12 +6,12 @@ import android.graphics.Path;
 import java.util.Random;
 
 /** Procedural "alien script": every seed yields a stable glyph made of strokes on a 3x3 lattice. */
-final class Runes {
+public final class Runes {
     private static final Path[] CACHE = new Path[128];
 
     private Runes() {}
 
-    static Path unit(int seed) {
+    public static Path unit(int seed) {
         int k = ((seed % 128) + 128) % 128;
         if (CACHE[k] == null) {
             Random r = new Random(k * 7919L + 17);
@@ -41,7 +41,7 @@ final class Runes {
     }
 
     /** Paint must be STROKE style. strokeWidth is in pixels. */
-    static void draw(Canvas c, int seed, float cx, float cy, float size, Paint p) {
+    public static void draw(Canvas c, int seed, float cx, float cy, float size, Paint p) {
         float sw = p.getStrokeWidth();
         c.save();
         c.translate(cx, cy);

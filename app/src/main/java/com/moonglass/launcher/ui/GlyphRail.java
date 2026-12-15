@@ -1,4 +1,4 @@
-package com.moonglass.launcher;
+package com.moonglass.launcher.ui;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -7,10 +7,10 @@ import android.view.MotionEvent;
 import android.view.View;
 
 /** Alphabet rail whose letters bow toward the finger like a magnetic wave. */
-final class GlyphRail extends View {
-    interface Listener { void onScrub(int letter, boolean active); }
+public final class GlyphRail extends View {
+    public interface Listener { void onScrub(int letter, boolean active); }
 
-    static final String LETTERS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    public static final String LETTERS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final boolean[] has = new boolean[27];
     private final float dp;
@@ -18,7 +18,7 @@ final class GlyphRail extends View {
     private int active = -1;
     private Listener listener;
 
-    GlyphRail(Context c) {
+    public GlyphRail(Context c) {
         super(c);
         dp = c.getResources().getDisplayMetrics().density;
         p.setTypeface(Ui.mono());
@@ -26,9 +26,9 @@ final class GlyphRail extends View {
         for (int i = 0; i < 27; i++) has[i] = true;
     }
 
-    void setListener(Listener l) { listener = l; }
+    public void setListener(Listener l) { listener = l; }
 
-    void setAvailable(boolean[] h) {
+    public void setAvailable(boolean[] h) {
         for (int i = 0; i < 27; i++) has[i] = h[i];
         invalidate();
     }

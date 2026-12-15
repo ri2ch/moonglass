@@ -1,4 +1,4 @@
-package com.moonglass.launcher;
+package com.moonglass.launcher.data;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -13,10 +13,10 @@ import android.graphics.Shader;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 
-final class IconStyler {
+public final class IconStyler {
     private IconStyler() {}
 
-    static Bitmap raw(Drawable d, int px) {
+    public static Bitmap raw(Drawable d, int px) {
         Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         if (d instanceof AdaptiveIconDrawable) {
@@ -29,7 +29,7 @@ final class IconStyler {
         return b;
     }
 
-    static Bitmap style(Bitmap raw, int style) {
+    public static Bitmap style(Bitmap raw, int style) {
         if (style == Store.STYLE_ORIGINAL) return raw;
         int px = raw.getWidth();
         Bitmap out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);

@@ -1,4 +1,4 @@
-package com.moonglass.launcher;
+package com.moonglass.launcher.ui;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -10,21 +10,21 @@ import android.view.View;
 import java.util.Random;
 
 /** Deep-space void: seeded stars and two faint nebulae, rendered once, drifting slightly with tilt. */
-final class BackgroundView extends View {
+public final class BackgroundView extends View {
     private Bitmap bmp;
     private float tx, ty;
     private boolean wallpaperMode;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private int margin;
 
-    BackgroundView(Context c) {
+    public BackgroundView(Context c) {
         super(c);
         margin = Ui.dp(c, 14);
     }
 
-    void setWallpaperMode(boolean w) { wallpaperMode = w; invalidate(); }
+    public void setWallpaperMode(boolean w) { wallpaperMode = w; invalidate(); }
 
-    void setTilt(float x, float y) {
+    public void setTilt(float x, float y) {
         tx = x;
         ty = y;
         if (!wallpaperMode) invalidate();

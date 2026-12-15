@@ -1,5 +1,16 @@
 package com.moonglass.launcher;
 
+import com.moonglass.launcher.data.AppInfo;
+import com.moonglass.launcher.data.IconStyler;
+import com.moonglass.launcher.data.Store;
+import com.moonglass.launcher.gestures.HomeLayer;
+import com.moonglass.launcher.gestures.PullDownLayout;
+import com.moonglass.launcher.ui.BackgroundView;
+import com.moonglass.launcher.ui.GlyphRail;
+import com.moonglass.launcher.ui.MoonView;
+import com.moonglass.launcher.ui.RuneDrawable;
+import com.moonglass.launcher.ui.Ui;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ComponentName;

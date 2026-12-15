@@ -1,4 +1,6 @@
-package com.moonglass.launcher;
+package com.moonglass.launcher.gestures;
+
+import com.moonglass.launcher.ui.MoonView;
 
 import android.content.Context;
 import android.os.Handler;
@@ -10,8 +12,8 @@ import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 
 /** Home surface gestures: swipe up = drawer, swipe down = shade, hold moon = radial, hold space = settings. */
-final class HomeLayer extends FrameLayout {
-    interface Listener {
+public final class HomeLayer extends FrameLayout {
+    public interface Listener {
         void onOpenDrawer();
         void onOpenShade();
         void onSettings();
@@ -51,7 +53,7 @@ final class HomeLayer extends FrameLayout {
         }
     };
 
-    HomeLayer(Context c, MoonView moon) {
+    public HomeLayer(Context c, MoonView moon) {
         super(c);
         this.moon = moon;
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
@@ -59,10 +61,10 @@ final class HomeLayer extends FrameLayout {
         addView(moon, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     }
 
-    void setListener(Listener l) { listener = l; }
+    public void setListener(Listener l) { listener = l; }
 
     /** Touches starting on this view never trigger the hold-for-settings gesture (e.g. the dock). */
-    void setNoLongPressView(android.view.View v) { noLongPress = v; }
+    public void setNoLongPressView(android.view.View v) { noLongPress = v; }
 
     private void begin(MotionEvent e) {
         downTime = e.getDownTime();

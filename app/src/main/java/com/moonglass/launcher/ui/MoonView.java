@@ -1,4 +1,4 @@
-package com.moonglass.launcher;
+package com.moonglass.launcher.ui;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -21,7 +21,7 @@ import java.util.Random;
  * that tells the time (minute ticks, sweeping arc, hour runes) and battery. Doubles as the radial
  * launcher: press-and-hold, slide to a glyph, release.
  */
-final class MoonView extends View {
+public final class MoonView extends View {
     private static final float[] COS = new float[60], SIN = new float[60];
     static {
         for (int i = 0; i < 60; i++) {
@@ -55,7 +55,7 @@ final class MoonView extends View {
     private float radialT;
     private int hover = -1;
 
-    MoonView(Context c) {
+    public MoonView(Context c) {
         super(c);
         dp = c.getResources().getDisplayMetrics().density;
         line.setStyle(Paint.Style.STROKE);
@@ -67,19 +67,19 @@ final class MoonView extends View {
 
     // ---- public API -------------------------------------------------------------------------
 
-    void setTilt(float x, float y) { tx = x; ty = y; }
+    public void setTilt(float x, float y) { tx = x; ty = y; }
 
-    void setRunning(boolean r) {
+    public void setRunning(boolean r) {
         running = r;
         if (r) postInvalidateOnAnimation();
     }
 
-    boolean contains(float x, float y) {
+    public boolean contains(float x, float y) {
         float dx = x - cx, dy = y - cy;
         return dx * dx + dy * dy <= (R * 1.7f) * (R * 1.7f);
     }
 
-    void beginRadial(List<Bitmap> icons, List<String> labels) {
+    public void beginRadial(List<Bitmap> icons, List<String> labels) {
         items.clear();
         names.clear();
         items.addAll(icons);
@@ -89,12 +89,12 @@ final class MoonView extends View {
         postInvalidateOnAnimation();
     }
 
-    void endRadial() { radial = false; hover = -1; postInvalidateOnAnimation(); }
-    int getHover() { return hover; }
-    boolean isRadial() { return radial; }
+    public void endRadial() { radial = false; hover = -1; postInvalidateOnAnimation(); }
+    public int getHover() { return hover; }
+    public boolean isRadial() { return radial; }
 
     /** Returns true if the hovered item changed. */
-    boolean setHoverAt(float x, float y) {
+    public boolean setHoverAt(float x, float y) {
         int n = items.size();
         int found = -1;
         if (n > 0) {
