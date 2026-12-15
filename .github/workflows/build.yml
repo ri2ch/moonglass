@@ -68,6 +68,12 @@ jobs:
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           "$SDK/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
 
+      - name: Verify APK metadata
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk)
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          "$SDK/build-tools/36.0.0/aapt" dump badging "$APK" | grep -E "^package:|^sdkVersion:|^targetSdkVersion:"
+
       - name: Name the APK
         run: cp app/build/outputs/apk/release/*.apk Moonglass.apk
 
