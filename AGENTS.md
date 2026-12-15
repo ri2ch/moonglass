@@ -69,20 +69,28 @@ alien-glyph time ring. It is not a grid of icons.
 | Language | Java 17 source/target, plain Java only |
 | Build system | Gradle 9.3.1 wrapper, AGP 9.1.1 (Kotlin DSL build files) |
 | `applicationId` / namespace | `com.moonglass.launcher` |
-| minSdk / targetSdk / compileSdk | 26 / **35** / 36 |
-| Release | debug-signed, `isMinifyEnabled = false`, installable APK |
+| minSdk / targetSdk / compileSdk | 26 / 34 / 36 |
+| Versioning | `versionCode` = GitHub run number, `versionName` = `1.0.<run>` |
+| Release | signed with the project release key from CI secrets, `isMinifyEnabled = false` |
 | Lint | `checkReleaseBuilds = false`, `abortOnError = false` |
 | Tests | none |
 
 ### Repository / CI
 
-- `.github/workflows/build.yml`: on every push and manual dispatch, Ubuntu + Temurin 21,
-  installs `platforms;android-36` and `build-tools;36.0.0`, runs
-  `./gradlew assembleRelease --no-daemon`, uploads `Moonglass.apk`, and publishes a GitHub
-  release tagged `moonglass-<run_number>` via `gh release create`.
-- Workflow has `contents: write`; every push publishes a release.
-- **The working copy is not a git repository** (no `.git`, no remote). Rule 2 is blocked
-  until the repo is initialized and a remote is supplied. See "Open blockers".
+- Repo: <https://github.com/ri2ch/moonglass> (public, branch `main`).
+- `.github/workflows/build.yml`: on every push and manual dispatch, Ubuntu + Temurin 21
+  with Gradle caching, installs `platforms;android-36` and `build-tools;36.0.0`, verifies
+  the signing secrets, decodes `KEYSTORE_B64` into `$RUNNER_TEMP`, builds
+  `assembleRelease` with `-PversionCode=<run_number>` and `-PversionName=1.0.<run_number>`,
+  verifies the APK signature with `apksigner`, uploads an artifact, and updates the single
+  release tagged `latest` in place.
+- Stable install link:
+  <https://github.com/ri2ch/moonglass/releases/latest/download/Moonglass.apk>
+- Signing: JKS release key at `C:\Users\razer\moonglass-keystore\moonglass-release.jks`
+  (outside the repo), alias `moonglass`, credentials in `credentials.txt` beside it.
+  GitHub Actions secrets: `KEYSTORE_B64`, `KEY_ALIAS`, `KEYSTORE_PASSWORD`,
+  `KEY_PASSWORD`. **Back this folder up; losing the key means no future updates.**
+  Never commit the keystore, the credentials file, or any password.
 - No `gradlew.bat`; local Windows builds need `bash gradlew ...` (or generate the batch
   wrapper).
 
@@ -129,9 +137,11 @@ alien-glyph time ring. It is not a grid of icons.
 
 ## 4. Baseline gap analysis (fix in phases, in this order unless told otherwise)
 
-1. **CI cannot run yet** — no git repo/remote. Initialize, add remote, push, get green.
-2. **targetSdk is 35, rule says 34.** Set `targetSdk = 34` (keep `compileSdk = 36` and the
-   workflow's platform 36 install unless it breaks AGP). Verify edge-to-edge insets on API 34.
+1. ~~**CI cannot run yet**~~ — resolved in Phase 1A: repo initialized, first build green.
+2. ~~**targetSdk is 35**~~ — resolved: `targetSdk = 34`, `compileSdk = 36`. The app already
+   opts into edge-to-edge via `setDecorFitsSystemWindows(false)` and applies insets manually,
+   so no UI dependence on Android 15 edge-to-edge enforcement was found. Still needs a
+   device pass on API 34/35/36.
 3. **Learning data is in SharedPreferences, rule 4 requires SQLite.** Introduce
    `data/LearningDb` (`SQLiteOpenHelper`, plain Java) for launch counts and future
    learning signals. Simple UI preferences may remain in SharedPreferences; the Privacy
@@ -152,11 +162,13 @@ alien-glyph time ring. It is not a grid of icons.
 9. **Notification shade gesture is likely dead.** `expandNotificationsPanel` via reflection
    is blocked on modern Android. Either replace it with a supported affordance or remove
    the gesture; never leave a silent no-op.
-10. **CI robustness.** `sdkmanager ... || true` hides install errors; re-running a failed
-    workflow reuses `run_number` and `gh release create` will fail on an existing tag.
-    Make the release step idempotent (delete/replace or use `run_id`) and drop the `|| true`.
-11. **Release signing.** Debug keystore is fine for direct-install test APKs, but document
-    that it is not production signing and cannot update Play builds.
+10. ~~**CI robustness**~~ — resolved in Phase 1A: single `latest` release updated in place,
+    Gradle cache, no `|| true` on the platform install, signature verification, and a
+    stable download URL. Re-running a workflow reuses the run number, so the version stays
+    the same and the asset is clobbered; acceptable for a direct-install build.
+11. ~~**Release signing**~~ — resolved: JKS release key generated outside the repo, stored
+    in Actions secrets, and verified with `apksigner` on every CI build. The debug key is
+    only a local fallback when the signing environment is absent.
 
 ---
 
@@ -247,12 +259,13 @@ does not live in `MainActivity`.
 
 ---
 
-## 9. Known issues (baseline, honest)
+## 9. Known issues (current, honest)
 
-- **Not built or run in this session.** No local Android SDK check was performed; CI status
-  is unverified because the folder has no git metadata.
-- **No git repo / no remote**, so rule 2 cannot be satisfied until one is provided.
-- `targetSdk` is 35, not the required 34.
+- **Verified only by CI.** The first Phase 1A run (`49673661797`) was green in 1m14s for the
+  pre-signing commit; the signing/stable-release build must also be green before Phase 1A
+  is considered done. Nothing has been installed on a device from this environment.
+- Local `assembleRelease` without the signing env vars still falls back to the debug key.
+  That is intentional for quick local installs but must never be distributed.
 - Learning data (launch counts) is in SharedPreferences, not SQLite.
 - No Privacy screen; permission inventory is not surfaced in-app.
 - `MainActivity` is 957 lines and every class is in one flat package.
@@ -263,19 +276,18 @@ does not live in `MainActivity`.
 - Moon is decorative: no computed phase/illumination, same texture at all times.
 - Notification-shade swipe uses a blocked hidden API and likely does nothing on modern Android.
 - No tests; lint is non-blocking; strings are hardcoded; grid lacks content descriptions.
-- Release APK is debug-signed; CI publishes a release on every push and re-running a failed
-  run can collide with the existing release tag.
-- No Gradle dependency/build cache in CI; no `gradlew.bat` for Windows local builds.
+- No `gradlew.bat` for Windows local builds; CI has Gradle caching but local builds do not.
+- The GitHub CLI displays the account as `bandarnapanda-blip` while the API login and the
+  actual repo owner are `ri2ch`; the `origin` remote is correct.
 
 ---
 
 ## 10. Open blockers / decisions needed from the user
 
-1. **GitHub repository**: URL and confirmation to initialize/push. Nothing can satisfy the
-   CI rule until this exists.
-2. **SDK target conflict**: propose `targetSdk = 34`, `compileSdk = 36`, AGP 9.1.1. Confirm
-   or specify otherwise.
-3. **SQLite scope**: propose SQLite for learning data (launch counts and future signals),
+1. **SQLite scope**: propose SQLite for learning data (launch counts and future signals),
    SharedPreferences only for simple UI toggles, both listed and erasable from Privacy.
-4. **AndroidX**: currently absent. Treat "no third-party libraries" as including AndroidX
+2. **AndroidX**: currently absent. Treat "no third-party libraries" as including AndroidX
    (so plain `SQLiteOpenHelper`, not Room) unless told otherwise.
+3. **Back up the release key** at `C:\Users\razer\moonglass-keystore\` (keystore +
+   `credentials.txt`). GitHub secrets cannot be read back; if this folder and its passwords
+   are lost, future updates to the installed app are impossible.
