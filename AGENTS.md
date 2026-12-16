@@ -352,12 +352,14 @@ settings/permission logic does not live in `MainActivity`.
 
 ## 9. Known issues (current, honest)
 
-- **Verified by CI, not by device.** Phase 1B run `49686118106` (commit `1f19ff2`) was green:
-  `testDebugUnitTest` passed (11 tests), `BUILD SUCCESSFUL`, signed APK `1.0.11`
-  (`versionCode 11`, `targetSdk 34`), certificate SHA-256
+- **Verified by CI, not by device.** Phase R1 code run `49692070748` (commit `47885a3`) was
+  green: `make_reactor --check` passed, `testDebugUnitTest` passed (16 tests), signed APK
+  `1.0.14` (`versionCode 14`, `targetSdk 34`), certificate SHA-256
   `d6f0c63088f885b65c0784f933a9a92063977b360b005531ef657ffa0a163482`. Nothing has been
-  installed or exercised on a device from this environment. The docs-only follow-up
-  (`a675a8c`) was green in run `49686358477` (`1.0.12`).
+  installed or exercised on a device from this environment. A docs-only follow-up may
+  publish a higher build number.
+- Historical Phase 1B record: run `49686118106` (commit `1f19ff2`) was green with APK
+  `1.0.11`; the docs follow-up (`a675a8c`) was green in run `49686358477` (`1.0.12`).
 - The SQLite migration was built and reviewed but has not run on a device that actually
   holds old `n<component>` counts. The transaction-then-remove order is idempotent; this is
   untested against a real prefs file.
