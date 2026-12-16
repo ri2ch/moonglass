@@ -125,7 +125,8 @@ WebView under the native UI, with the moon as the fallback.
   original `build/` and `examples/js/` layout. The page has no CDN fallback need.
 - Added the `reactor` package:
   - `ReactorLayer` owns the WebView page, the ready timeout, the error/console capture and
-    the 8 s native fallback.
+    the 8 s native fallback. A failed page is paused, so it cannot keep rendering behind
+    the moon.
   - `ReactorWeb` creates a black, hardware-layered, non-interactive WebView with JavaScript,
     DOM storage, file access and no zoom/scrollbars/overscroll.
   - `ReactorSurface` owns the bottom-of-layout view, the ready-gated crossfade, drawer

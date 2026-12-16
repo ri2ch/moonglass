@@ -137,7 +137,7 @@ public final class ReactorLayer implements ReactorBridge.Sink {
     }
 
     public void resume() {
-        if (web == null || !paused) return;
+        if (web == null || !paused || failed) return;
         paused = false;
         web.resumeTimers();
         web.onResume();
@@ -189,6 +189,11 @@ public final class ReactorLayer implements ReactorBridge.Sink {
         failed = true;
         main.removeCallbacks(timeout);
         ReactorLog.add("fail", reason);
+        if (web != null && !paused) {
+            paused = true;
+            web.onPause();
+            web.pauseTimers();
+        }
         container.animate().alpha(0f).setDuration(300).start();
         host.onReactorFailed(reason);
     }
@@ -258,8 +263,8 @@ public final class ReactorLayer implements ReactorBridge.Sink {
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
             ready = false;
             failed = false;
-            failOnMain("render process gone, didCrash=" + d.didCrash());
             destroyWeb();
+            failOnMain("render process gone, didCrash=" + d.didCrash());
             return true;
         }
     }

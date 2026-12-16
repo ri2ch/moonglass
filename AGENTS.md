@@ -139,7 +139,7 @@ alien-glyph time ring. It is not a grid of icons.
 | `gestures/TiltController.java` | 52 | Smoothed accelerometer parallax |
 | `gestures/RadialController.java` | 28 | Opens the moon radial for dock pins |
 | `gestures/NotificationShade.java` | 24 | Guarded hidden-API shade attempt (TODO: Phase 4 AccessibilityService) |
-| `reactor/ReactorLayer.java` | 281 | WebView page lifecycle, ready timeout, failure fallback |
+| `reactor/ReactorLayer.java` | 286 | WebView page lifecycle, ready timeout, failure fallback |
 | `reactor/ReactorWeb.java` | 45 | Locked-down non-interactive WebView (file assets, no zoom) |
 | `reactor/ReactorSurface.java` | 149 | Native/reactor crossfade, drawer state, screen receiver, erase reload |
 | `reactor/ReactorBridge.java` | 28 | JS bridge: ready, fail, fps, log |
