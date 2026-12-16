@@ -1,6 +1,7 @@
 package com.moonglass.launcher;
 
 import com.moonglass.launcher.data.AppInfo;
+import com.moonglass.launcher.data.AppRepository;
 import com.moonglass.launcher.data.IconProvider;
 import com.moonglass.launcher.data.IconStyler;
 import com.moonglass.launcher.data.Store;
@@ -68,6 +69,7 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
     private DrawerController drawer;
     private Dock dockBuilder;
     private AppLauncher launcher;
+    private AppRepository repository;
     private RadialController radial;
     private SheetHost sheets;
     private SettingsSheet settingsSheet;
@@ -86,6 +88,7 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
         super.onCreate(b);
         store = new Store(this);
         launcher = new AppLauncher(this, this);
+        repository = new AppRepository(this);
         la = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);
         pm = getPackageManager();
 
@@ -268,55 +271,23 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
 
     private void loadApps() {
         if (!loading.compareAndSet(false, true)) return;
-        final int style = store.style();
-        final int px = dp(60);
-        new Thread(() -> {
-            List<AppInfo> list = new ArrayList<>();
-            try {
-                List<LauncherActivityInfo> infos = la.getActivityList(null, Process.myUserHandle());
-                for (LauncherActivityInfo li : infos) {
-                    ComponentName cn = li.getComponentName();
-                    if (cn.getPackageName().equals(getPackageName())) continue;
-                    AppInfo a = new AppInfo();
-                    a.pkg = cn.getPackageName();
-                    a.cls = cn.getClassName();
-                    a.key = cn.flattenToString();
-                    CharSequence l = li.getLabel();
-                    a.label = l == null ? a.pkg : l.toString();
-                    a.lower = a.label.toLowerCase(Locale.getDefault());
-                    try {
-                        a.raw = IconStyler.raw(li.getIcon(0), px);
-                        a.styled = IconStyler.style(a.raw, style);
-                    } catch (Throwable t) {
-                        a.raw = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
-                        a.styled = a.raw;
-                    }
-                    list.add(a);
-                }
-            } catch (Throwable ignored) { }
-            Collections.sort(list, (x, y) -> {
-                int g = x.group() - y.group();
-                return g != 0 ? g : x.label.compareToIgnoreCase(y.label);
-            });
-            runOnUiThread(() -> {
-                all.clear();
-                all.addAll(list);
-                byKey.clear();
-                for (AppInfo a : all) byKey.put(a.key, a);
-                loading.set(false);
-                firstRunPins();
-                refilter();
-                rebuildDock();
-            });
-        }).start();
+        repository.load(store.style(), list -> {
+            all.clear();
+            all.addAll(list);
+            byKey.clear();
+            for (AppInfo app : all) byKey.put(app.key, app);
+            loading.set(false);
+            firstRunPins();
+            refilter();
+            rebuildDock();
+        });
     }
 
     @Override public void restyleIcons() {
-        final int style = store.style();
-        new Thread(() -> {
-            for (AppInfo a : new ArrayList<>(all)) a.styled = IconStyler.style(a.raw, style);
-            runOnUiThread(() -> { drawer.refilter(); rebuildDock(); });
-        }).start();
+        repository.restyle(store.style(), () -> {
+            drawer.refilter();
+            rebuildDock();
+        });
     }
 
     private String resolvePkg(Intent i) {
@@ -427,7 +398,16 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
 
     @Override public void closeDrawer() { drawer.close(false); }
 
-    @Override public Bitmap icon(AppInfo app) { return app.styled; }
+    @Override public Bitmap icon(AppInfo app) { return repository.icon(app); }
+
+    @Override public void requestIcon(AppInfo app, Runnable onReady) {
+        repository.requestIcon(app, onReady);
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (repository != null) repository.trim(level);
+    }
 
     @Override public void applyBackground() {
         boolean wp = store.wallpaper();

@@ -29,6 +29,7 @@ public final class GridAdapter extends BaseAdapter {
     private final Activity activity;
     private final List<AppInfo> apps;
     private final IconProvider icons;
+    private boolean refreshQueued;
 
     public GridAdapter(Activity activity, List<AppInfo> apps, IconProvider icons) {
         this.activity = activity;
@@ -78,9 +79,17 @@ public final class GridAdapter extends BaseAdapter {
         } else {
             h.icon.setImageDrawable(null);
             h.icon.setBackgroundColor(0x14FFFFFF);
+            icons.requestIcon(app, this::requestRefresh);
         }
         h.icon.setContentDescription(app.label);
         h.label.setText(app.label);
         return convertView;
+    }
+
+    private void requestRefresh() {
+        if (refreshQueued) return;
+        refreshQueued = true;
+        notifyDataSetChanged();
+        refreshQueued = false;
     }
 }

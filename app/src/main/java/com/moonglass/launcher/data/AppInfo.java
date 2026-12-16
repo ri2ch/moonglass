@@ -1,11 +1,9 @@
 package com.moonglass.launcher.data;
 
 import android.content.ComponentName;
-import android.graphics.Bitmap;
 
 public final class AppInfo {
     public String label, lower, pkg, cls, key;
-    public Bitmap raw, styled;
 
     public ComponentName component() { return new ComponentName(pkg, cls); }
 
