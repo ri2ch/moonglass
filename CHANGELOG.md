@@ -71,8 +71,8 @@ Last crash screens.
   CI now runs `testDebugUnitTest` before the release build.
 
 ### Verified
-- CI run `49681392124` (commit `f1079e3`) green: unit tests passed, `BUILD SUCCESSFUL`,
-  release APK `1.0.10` (`versionCode 10`, `minSdk 26`, `targetSdk 34`), signature verified
+- CI run `49686118106` (commit `1f19ff2`) green: unit tests passed, `BUILD SUCCESSFUL`,
+  release APK `1.0.11` (`versionCode 11`, `minSdk 26`, `targetSdk 34`), signature verified
   with SHA-256 `d6f0c63088f885b65c0784f933a9a92063977b360b005531ef657ffa0a163482`.
 - Local `assembleDebug` and `testDebugUnitTest` pass on Windows (wrapper jar invoked
   directly because there is no `gradlew.bat`).

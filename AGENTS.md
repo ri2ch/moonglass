@@ -304,9 +304,9 @@ settings/permission logic does not live in `MainActivity`.
 
 ## 9. Known issues (current, honest)
 
-- **Verified by CI, not by device.** Phase 1B run `49681392124` (commit `f1079e3`) was green:
-  `testDebugUnitTest` passed (11 tests), `BUILD SUCCESSFUL`, signed APK `1.0.10`
-  (`versionCode 10`, `targetSdk 34`), certificate SHA-256
+- **Verified by CI, not by device.** Phase 1B run `49686118106` (commit `1f19ff2`) was green:
+  `testDebugUnitTest` passed (11 tests), `BUILD SUCCESSFUL`, signed APK `1.0.11`
+  (`versionCode 11`, `targetSdk 34`), certificate SHA-256
   `d6f0c63088f885b65c0784f933a9a92063977b360b005531ef657ffa0a163482`. Nothing has been
   installed or exercised on a device from this environment.
 - The SQLite migration was built and reviewed but has not run on a device that actually
@@ -350,6 +350,6 @@ settings/permission logic does not live in `MainActivity`.
 3. **Back up the release key** at `C:\Users\razer\moonglass-keystore\` (keystore +
    `credentials.txt`). GitHub secrets cannot be read back; if this folder and its passwords
    are lost, future updates to the installed app are impossible.
-4. **Device pass wanted:** install `1.0.10`, confirm drawer scrolling, the migration keeps
+4. **Device pass wanted:** install `1.0.11`, confirm drawer scrolling, the migration keeps
    launch ordering, Privacy reads the live permission list, and a forced crash appears in
    Last crash with a working Copy button.
