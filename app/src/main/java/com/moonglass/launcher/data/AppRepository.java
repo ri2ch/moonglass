@@ -69,18 +69,27 @@ public final class AppRepository implements IconProvider {
         });
     }
 
+    @Override public Bitmap cachedIcon(AppInfo app) {
+        return cache.get(app.key);
+    }
+
     @Override public Bitmap icon(AppInfo app) {
         Bitmap cached = cache.get(app.key);
         return cached != null ? cached : decode(app);
     }
 
     @Override public void requestIcon(final AppInfo app, final Runnable onReady) {
-        if (cache.get(app.key) != null) return;
+        if (cache.get(app.key) != null) {
+            main.post(onReady);
+            return;
+        }
         if (!pending.add(app.key)) return;
         worker.execute(() -> {
             Bitmap bitmap = decode(app);
-            if (bitmap != null) cache.put(app.key, bitmap);
             pending.remove(app.key);
+            // A failed decode stays a placeholder; never callback or the grid would retry forever.
+            if (bitmap == null) return;
+            cache.put(app.key, bitmap);
             main.post(onReady);
         });
     }
@@ -139,6 +148,7 @@ public final class AppRepository implements IconProvider {
     }
 
     private void cacheIcon(AppInfo app) {
+        if (cache.get(app.key) != null) return;
         Bitmap bitmap = decode(app);
         if (bitmap != null) cache.put(app.key, bitmap);
     }

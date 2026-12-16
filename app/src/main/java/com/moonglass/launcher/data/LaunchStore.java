@@ -64,9 +64,12 @@ public final class LaunchStore {
     public synchronized void clear() {
         load();
         counts.clear();
-        try {
-            db.clearAll();
-        } catch (Throwable ignored) { }
+        // Queued bumps run first on the single writer, then the wipe; no count can come back.
+        writer.execute(() -> {
+            try {
+                db.clearAll();
+            } catch (Throwable ignored) { }
+        });
     }
 
     private void load() {

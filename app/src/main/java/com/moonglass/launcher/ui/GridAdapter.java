@@ -5,6 +5,8 @@ import com.moonglass.launcher.data.IconProvider;
 
 import android.app.Activity;
 import android.graphics.Bitmap;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -29,7 +31,13 @@ public final class GridAdapter extends BaseAdapter {
     private final Activity activity;
     private final List<AppInfo> apps;
     private final IconProvider icons;
-    private boolean refreshQueued;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable refresh = () -> {
+        refreshScheduled = false;
+        notifyDataSetChanged();
+    };
+    private final Runnable onIconReady = this::requestRefresh;
+    private boolean refreshScheduled;
 
     public GridAdapter(Activity activity, List<AppInfo> apps, IconProvider icons) {
         this.activity = activity;
@@ -72,24 +80,24 @@ public final class GridAdapter extends BaseAdapter {
         }
 
         AppInfo app = apps.get(position);
-        Bitmap icon = icons.icon(app);
+        Bitmap icon = icons.cachedIcon(app);
         if (icon != null) {
             h.icon.setImageBitmap(icon);
             h.icon.setBackground(null);
         } else {
             h.icon.setImageDrawable(null);
             h.icon.setBackgroundColor(0x14FFFFFF);
-            icons.requestIcon(app, this::requestRefresh);
+            icons.requestIcon(app, onIconReady);
         }
         h.icon.setContentDescription(app.label);
         h.label.setText(app.label);
         return convertView;
     }
 
+    /** Coalesces icon arrivals into one rebind instead of one per decoded icon. */
     private void requestRefresh() {
-        if (refreshQueued) return;
-        refreshQueued = true;
-        notifyDataSetChanged();
-        refreshQueued = false;
+        if (refreshScheduled) return;
+        refreshScheduled = true;
+        main.post(refresh);
     }
 }

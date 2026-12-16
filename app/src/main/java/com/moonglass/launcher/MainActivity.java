@@ -3,7 +3,6 @@ package com.moonglass.launcher;
 import com.moonglass.launcher.data.AppInfo;
 import com.moonglass.launcher.data.AppRepository;
 import com.moonglass.launcher.data.IconProvider;
-import com.moonglass.launcher.data.IconStyler;
 import com.moonglass.launcher.data.LaunchStore;
 import com.moonglass.launcher.data.Store;
 import com.moonglass.launcher.gestures.HomeLayer;
@@ -23,17 +22,14 @@ import com.moonglass.launcher.ui.SheetHost;
 import com.moonglass.launcher.ui.Ui;
 
 import android.app.Activity;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Process;
 import android.os.UserHandle;
 import android.provider.MediaStore;
 import android.util.TypedValue;
@@ -47,10 +43,8 @@ import android.widget.TextClock;
 import android.widget.Toast;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -407,6 +401,8 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
     @Override public void closeSheet() { sheets.hide(); }
 
     @Override public void closeDrawer() { drawer.close(false); }
+
+    @Override public Bitmap cachedIcon(AppInfo app) { return repository.cachedIcon(app); }
 
     @Override public Bitmap icon(AppInfo app) { return repository.icon(app); }
 
