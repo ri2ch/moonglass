@@ -1,6 +1,7 @@
 package com.moonglass.launcher.settings;
 
 import com.moonglass.launcher.data.CrashLog;
+import com.moonglass.launcher.reactor.ReactorLog;
 import com.moonglass.launcher.ui.SheetUi;
 import com.moonglass.launcher.ui.Ui;
 
@@ -66,12 +67,34 @@ public final class CrashScreen {
             actions.setPadding(SheetUi.dp(activity, 18), SheetUi.dp(activity, 4),
                     SheetUi.dp(activity, 18), SheetUi.dp(activity, 4));
             actions.addView(action("copy", v -> {
-                copy(trace);
+                copy(trace, "Moonglass last crash");
                 host.toast("crash trace copied");
             }));
             actions.addView(action("clear", v -> confirmClear()));
             box.addView(actions);
         }
+
+        box.addView(SheetUi.title(activity, "R E A C T O R"));
+        final String reactorReport = ReactorLog.report();
+        TextView reactorBody = new TextView(activity);
+        reactorBody.setText(reactorReport);
+        reactorBody.setTextColor(Ui.TEXT);
+        reactorBody.setTypeface(Ui.mono());
+        reactorBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        reactorBody.setTextIsSelectable(true);
+        reactorBody.setPadding(SheetUi.dp(activity, 18), SheetUi.dp(activity, 4),
+                SheetUi.dp(activity, 18), SheetUi.dp(activity, 8));
+        box.addView(reactorBody);
+
+        LinearLayout reactorActions = new LinearLayout(activity);
+        reactorActions.setOrientation(LinearLayout.HORIZONTAL);
+        reactorActions.setPadding(SheetUi.dp(activity, 18), SheetUi.dp(activity, 4),
+                SheetUi.dp(activity, 18), SheetUi.dp(activity, 4));
+        reactorActions.addView(action("copy reactor", v -> {
+            copy(reactorReport, "Moonglass reactor log");
+            host.toast("reactor log copied");
+        }));
+        box.addView(reactorActions);
 
         ScrollView scroll = new ScrollView(activity);
         scroll.setBackground(null);
@@ -92,11 +115,11 @@ public final class CrashScreen {
         return t;
     }
 
-    private void copy(String trace) {
+    private void copy(String text, String label) {
         ClipboardManager clipboard =
                 (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard != null) {
-            clipboard.setPrimaryClip(ClipData.newPlainText("Moonglass last crash", trace));
+            clipboard.setPrimaryClip(ClipData.newPlainText(label, text));
         }
     }
 

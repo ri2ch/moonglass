@@ -3,6 +3,7 @@ package com.moonglass.launcher.settings;
 import com.moonglass.launcher.data.AppInfo;
 import com.moonglass.launcher.data.CrashLog;
 import com.moonglass.launcher.data.Store;
+import com.moonglass.launcher.reactor.ReactorConfig;
 import com.moonglass.launcher.ui.SheetUi;
 import com.moonglass.launcher.ui.Ui;
 
@@ -31,6 +32,7 @@ public final class SettingsSheet {
         void onColumnsChanged(int columns);
         void onTiltChanged();
         void onHiddenChanged();
+        void onReactorChanged();
         void openPrivacy();
         void openCrash();
         void closeSheet();
@@ -68,6 +70,24 @@ public final class SettingsSheet {
                 store.wallpaper() ? "wallpaper" : "void", 13, v -> {
             store.setWallpaper(!store.wallpaper());
             host.applyBackground();
+            host.showSettings();
+        }));
+        box.addView(SheetUi.row(activity, "Reactor",
+                store.reactor() ? "on" : "off", 21, v -> {
+            store.setReactor(!store.reactor());
+            host.onReactorChanged();
+            host.showSettings();
+        }));
+        box.addView(SheetUi.row(activity, "Reactor quality",
+                ReactorConfig.normalize(store.reactorQuality()), 22, v -> {
+            store.setReactorQuality(ReactorConfig.next(store.reactorQuality()));
+            host.onReactorChanged();
+            host.showSettings();
+        }));
+        box.addView(SheetUi.row(activity, "Classic moon",
+                store.classicMoon() ? "on" : "off", 23, v -> {
+            store.setClassicMoon(!store.classicMoon());
+            host.onReactorChanged();
             host.showSettings();
         }));
         box.addView(SheetUi.row(activity, "Tilt parallax", store.tilt() ? "on" : "off", 14, v -> {

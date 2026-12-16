@@ -18,6 +18,14 @@ captures/
 keystore.properties
 signing.properties
 
+# Build tooling downloads
+node_modules/
+*.tgz
+
+# Reactor ships three.js build output; keep it despite the Gradle build/ ignores
+!app/src/main/assets/reactor/three/build/
+!app/src/main/assets/reactor/three/build/three.min.js
+
 # Build outputs
 *.apk
 *.aab

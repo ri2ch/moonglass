@@ -50,6 +50,15 @@ public final class Store {
     public boolean keyboard() { return sp.getBoolean("kb", false); }
     public void setKeyboard(boolean v) { sp.edit().putBoolean("kb", v).apply(); }
 
+    public boolean reactor() { return sp.getBoolean("reactor_on", true); }
+    public void setReactor(boolean v) { sp.edit().putBoolean("reactor_on", v).apply(); }
+
+    public String reactorQuality() { return sp.getString("reactor_q", "lite"); }
+    public void setReactorQuality(String v) { sp.edit().putString("reactor_q", v).apply(); }
+
+    public boolean classicMoon() { return sp.getBoolean("classic_moon", false); }
+    public void setClassicMoon(boolean v) { sp.edit().putBoolean("classic_moon", v).apply(); }
+
     public int launches(String key) { return sp.getInt("n" + key, 0); }
     public void bump(String key) { sp.edit().putInt("n" + key, launches(key) + 1).apply(); }
 }

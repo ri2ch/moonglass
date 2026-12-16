@@ -6,7 +6,10 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
+import android.os.Build;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import java.util.Random;
 
 /** Deep-space void: seeded stars and two faint nebulae, rendered once, drifting slightly with tilt. */
@@ -23,6 +26,15 @@ public final class BackgroundView extends View {
     }
 
     public void setWallpaperMode(boolean w) { wallpaperMode = w; invalidate(); }
+
+    /** Applies the window flags that match the current background mode. */
+    public void applyWindowMode(boolean wallpaper) {
+        setWallpaperMode(wallpaper);
+        Window window = ((android.app.Activity) getContext()).getWindow();
+        if (wallpaper) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+        if (Build.VERSION.SDK_INT >= 31) window.setBackgroundBlurRadius(wallpaper ? 80 : 0);
+    }
 
     public void setTilt(float x, float y) {
         tx = x;

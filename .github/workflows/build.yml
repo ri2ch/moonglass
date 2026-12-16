@@ -21,6 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify reactor patch
+        run: python3 tools/make_reactor.py --check
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

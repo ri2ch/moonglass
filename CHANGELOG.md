@@ -99,3 +99,76 @@ Last crash screens.
   read/write, but it has not been timed on a device with legacy counts.
 - Hardcoded strings, no `strings.xml`; lint remains non-blocking.
 - Local `assembleRelease` without signing env vars falls back to the debug key.
+
+## Phase R1 — 2026-12-16
+
+Reactor home layer. The home screen can now render the bundled CITADEL reactor page in a
+WebView under the native UI, with the moon as the fallback.
+
+### Changed
+- Copied the CITADEL Reactor Stage v12 page byte-for-byte to
+  `app/src/main/assets/reactor/base.html` (252,699 bytes, SHA-256
+  `3597f8828a99a5f2b3283c42c0373163d37c97f274f8e3786c8fb840d008d810`). The file is
+  never edited by hand.
+- Added `tools/make_reactor.py`, which verifies that hash and every patch anchor exactly
+  once, then generates `index.html` as UTF-8 with a BOM. The generated page adds:
+  - `window.CITADEL_LOCAL = 'three/'` and `window.CITADEL_LAUNCHER = true`;
+  - a shared `requestAnimationFrame` gate at 30/45/60 fps from `?q=`;
+  - `devicePixelRatio` caps of 1.25 (lite) and 1.5 (balanced);
+  - a 2 s FPS report plus forwarding of `onerror`, `unhandledrejection` and `console.error`
+    to the `CitadelNative` bridge;
+  - end-of-head CSS that hides the reactor's control panels and sets `pointer-events: none`;
+  - `launcher_bridge.js` before `</body>`; it waits for `window.stage` and three drawable
+    frames, then reports ready (or fails after 7 s).
+- Bundled three.js r128 locally: `three.min.js` plus `EffectComposer`, `RenderPass`,
+  `ShaderPass`, `CopyShader`, `LuminosityHighPassShader` and `UnrealBloomPass` in the
+  original `build/` and `examples/js/` layout. The page has no CDN fallback need.
+- Added the `reactor` package:
+  - `ReactorLayer` owns the WebView page, the ready timeout, the error/console capture and
+    the 8 s native fallback.
+  - `ReactorWeb` creates a black, hardware-layered, non-interactive WebView with JavaScript,
+    DOM storage, file access and no zoom/scrollbars/overscroll.
+  - `ReactorSurface` owns the bottom-of-layout view, the ready-gated crossfade, drawer
+    state, the screen-off/on receiver and the storage wipe reload.
+  - `ReactorBridge` is the narrow JS interface (`ready`, `fail`, `fps`, `log`);
+    `ReactorLog` is an in-memory ring of the last 30 messages and the measured fps.
+  - `ReactorConfig` normalizes Lite/Balanced/Full and builds the `file://` URL.
+- Settings gained Reactor on/off, Reactor quality (Lite default, then Balanced, then Full)
+  and Classic moon. `Store` persists `reactor_on`, `reactor_q` and `classic_moon`.
+- Last crash now shows a Reactor section: loaded yes/no, measured fps, the last 30 JS
+  errors/console messages, and a Copy button.
+- Privacy now lists the reactor assets, the in-memory reactor log and WebView storage.
+  Erase clears launch/session data, the crash trace and WebStorage, then reloads the page
+  with `wipe=1` so its in-memory state is discarded too.
+- CI runs `python3 tools/make_reactor.py --check` before Gradle. `.gitattributes` pins the
+  reactor tree to LF; `.gitignore` excludes `node_modules/` and `*.tgz`.
+- Extracted first-run pin probing to `data/FirstRunPins` and moved the wallpaper window
+  flags into `BackgroundView.applyWindowMode`, keeping `MainActivity` at 400 lines (the
+  hard ceiling).
+
+### Verified
+- Local Windows `testDebugUnitTest` and `assembleDebug` pass: 16 tests (`TimeRingTest` 6,
+  `SearchRankingTest` 5, `ReactorConfigTest` 5).
+- `py tools/make_reactor.py --check` reports the committed `index.html` is up to date, and
+  running the generator twice produces identical bytes.
+- The debug APK contains `assets/reactor/index.html`, `base.html`, `launcher_bridge.js` and
+  all seven three.js files.
+- The working `base.html` SHA-256 matches the source copy in `Downloads`.
+- GitHub Actions run recorded after the first push.
+
+### Not verified
+- No device install or interaction test. WebView/WebGL startup, the 30/45/60 fps pacing,
+  the DPR caps, the ready/fallback paths, pause/resume on screen off, renderer-crash
+  recovery, the crossfade and the storage wipe have not run on a device.
+- Reactor performance on low-end devices, memory use and battery impact are unknown.
+- The page's optional network diagnostics cannot connect (no INTERNET permission); the
+  resulting errors are expected to stay in the local reactor log.
+
+### Known issues
+- The reactor log is memory-only: lost on process death and cleared when the page reloads.
+- Privacy erasure of WebView storage is implemented but untested on a device.
+- The hide CSS targets the Stage v12 panel IDs; a future asset refresh must update it.
+- The reactor defaults to on, so a WebView renderer starts with the launcher. Startup cost,
+  memory and battery use have not been measured.
+- `MainActivity` is exactly at the 400-line hard ceiling; the next phase should extract
+  another host group.

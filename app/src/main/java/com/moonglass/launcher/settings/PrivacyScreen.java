@@ -26,6 +26,7 @@ public final class PrivacyScreen {
     public interface Host {
         void backToSettings();
         void toast(String message);
+        void clearReactorStorage();
     }
 
     private final Activity activity;
@@ -69,10 +70,13 @@ public final class PrivacyScreen {
         body.addView(line("sqlite · " + activity.getDatabasePath("learning.db").getName()
                 + "\nlaunch counts and session rows"));
         body.addView(line("files · last-crash.txt\nmost recent uncaught stack trace"));
+        body.addView(line("assets · reactor/index.html\nbundled three.js, runs offline"));
+        body.addView(line("memory · reactor log\nlast 30 page messages, cleared on reload"));
+        body.addView(line("webview storage · reactor saves\nlocal counters and agent state"));
 
         body.addView(section("erase"));
-        body.addView(line("removes launch counts, session rows and the last crash trace.\n"
-                + "pins, hidden apps and look settings stay."));
+        body.addView(line("removes launch counts, session rows, the last crash trace and reactor\n"
+                + "web storage. pins, hidden apps and look settings stay."));
         TextView erase = new TextView(activity);
         erase.setText("erase my data");
         erase.setTextColor(Ui.AMBER);
@@ -157,12 +161,14 @@ public final class PrivacyScreen {
     private void confirmErase() {
         new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("erase my data")
-                .setMessage("Local launch counts, session rows and the last crash trace "
-                        + "will be deleted. Pins, hidden apps and look settings are kept.")
+                .setMessage("Local launch counts, session rows, the last crash trace and "
+                        + "reactor web storage will be deleted. Pins, hidden apps and look "
+                        + "settings are kept.")
                 .setNegativeButton("cancel", null)
                 .setPositiveButton("erase", (d, w) -> {
                     launches.clear();
                     CrashLog.clear(activity);
+                    host.clearReactorStorage();
                     host.toast("local data erased");
                 })
                 .show();

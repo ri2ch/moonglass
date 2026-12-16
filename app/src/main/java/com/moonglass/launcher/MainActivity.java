@@ -2,6 +2,7 @@ package com.moonglass.launcher;
 
 import com.moonglass.launcher.data.AppInfo;
 import com.moonglass.launcher.data.AppRepository;
+import com.moonglass.launcher.data.FirstRunPins;
 import com.moonglass.launcher.data.IconProvider;
 import com.moonglass.launcher.data.LaunchStore;
 import com.moonglass.launcher.data.Store;
@@ -9,6 +10,7 @@ import com.moonglass.launcher.gestures.HomeLayer;
 import com.moonglass.launcher.gestures.NotificationShade;
 import com.moonglass.launcher.gestures.RadialController;
 import com.moonglass.launcher.gestures.TiltController;
+import com.moonglass.launcher.reactor.ReactorSurface;
 import com.moonglass.launcher.search.AppLauncher;
 import com.moonglass.launcher.settings.CrashScreen;
 import com.moonglass.launcher.settings.PrivacyScreen;
@@ -26,17 +28,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.UserHandle;
-import android.provider.MediaStore;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
-import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextClock;
@@ -75,6 +74,7 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
     private SheetHost sheets;
     private SettingsSheet settingsSheet;
     private AppSheet appSheet;
+    private ReactorSurface reactor;
 
     private int insTop, insBottom;
     private TiltController tilt;
@@ -119,6 +119,7 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
         sheets = new SheetHost(this, sheetLayer);
         settingsSheet = new SettingsSheet(this, store, this);
         appSheet = new AppSheet(this, la, pm, store, this, this);
+        reactor = new ReactorSurface(this, store, root, bg, moon, drawer);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
@@ -138,22 +139,27 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
         applyBackground();
         la.registerCallback(pkgCallback);
         drawer.refilter();
+        reactor.sync();
     }
 
     @Override protected void onResume() {
         super.onResume();
         loadApps();
-        moon.setRunning(!drawer.isOpen());
+        reactor.onResume();
         tilt.refresh();
     }
 
     @Override protected void onPause() {
         super.onPause();
-        moon.setRunning(false);
+        reactor.onPause();
         tilt.stop();
     }
 
     @Override protected void onDestroy() {
+        if (reactor != null) {
+            reactor.destroy();
+            reactor = null;
+        }
         super.onDestroy();
         try { la.unregisterCallback(pkgCallback); } catch (Throwable ignored) { }
     }
@@ -232,7 +238,7 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
         home.setNoLongPressView(dock);
         home.setListener(new HomeLayer.Listener() {
             @Override public void onOpenDrawer() { drawer.open(); }
-            @Override public void onOpenShade() { openShade(); }
+            @Override public void onOpenShade() { NotificationShade.open(MainActivity.this); }
             @Override public void onSettings() { showSettings(); }
             @Override public boolean onRadialStart() { return startRadial(); }
             @Override public void onRadialRelease(int index) {
@@ -249,9 +255,9 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
                 new DrawerController.Listener() {
             @Override public void onLaunch(AppInfo app) { launch(app); }
             @Override public void onLongPress(AppInfo app) { showAppSheet(app); }
-            @Override public void onWebSearch(String query) { webSearch(query); }
+            @Override public void onWebSearch(String query) { launcher.webSearch(query); }
             @Override public void onOpenChanged(boolean open) {
-                moon.setRunning(!open);
+                if (reactor != null) reactor.onDrawerChanged();
                 tilt.setDrawerOpen(open);
             }
         });
@@ -269,6 +275,14 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
         }
     }
 
+    @Override public void onReactorChanged() {
+        if (reactor != null) reactor.sync();
+    }
+
+    @Override public void clearReactorStorage() {
+        if (reactor != null) reactor.clearStorage();
+    }
+
     // =========================================================================================
     // apps
     // =========================================================================================
@@ -281,7 +295,7 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
             byKey.clear();
             for (AppInfo app : all) byKey.put(app.key, app);
             loading.set(false);
-            firstRunPins();
+            FirstRunPins.ensure(pm, store, all);
             refilter();
             rebuildDock();
         });
@@ -292,35 +306,6 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
             drawer.refilter();
             rebuildDock();
         });
-    }
-
-    private String resolvePkg(Intent i) {
-        try {
-            ResolveInfo ri = pm.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY);
-            if (ri != null && ri.activityInfo != null && !"android".equals(ri.activityInfo.packageName)) {
-                return ri.activityInfo.packageName;
-            }
-        } catch (Throwable ignored) { }
-        return null;
-    }
-
-    private void firstRunPins() {
-        if (store.initialized() || all.isEmpty()) return;
-        List<Intent> probes = new ArrayList<>();
-        probes.add(new Intent(Intent.ACTION_DIAL));
-        probes.add(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MESSAGING));
-        probes.add(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER));
-        probes.add(new Intent(MediaStore.ACTION_IMAGE_CAPTURE));
-        List<String> pins = new ArrayList<>();
-        for (Intent i : probes) {
-            String p = resolvePkg(i);
-            if (p == null) continue;
-            for (AppInfo a : all) {
-                if (a.pkg.equals(p) && !pins.contains(a.key)) { pins.add(a.key); break; }
-            }
-        }
-        store.setPinned(pins);
-        store.setInitialized();
     }
 
     private List<AppInfo> pinnedApps() {
@@ -337,8 +322,6 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
     private void launch(AppInfo app) {
         launcher.launch(app, () -> launches.bump(app.key));
     }
-
-    private void webSearch(String query) { launcher.webSearch(query); }
 
     @Override public void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
@@ -357,8 +340,6 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
     // =========================================================================================
     // drawer
     // =========================================================================================
-
-    private void openShade() { NotificationShade.open(this); }
 
     // sheets (long-press menu + settings)
     // =========================================================================================
@@ -415,11 +396,5 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
         if (repository != null) repository.trim(level);
     }
 
-    @Override public void applyBackground() {
-        boolean wp = store.wallpaper();
-        bg.setWallpaperMode(wp);
-        if (wp) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
-        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
-        if (Build.VERSION.SDK_INT >= 31) getWindow().setBackgroundBlurRadius(wp ? 80 : 0);
-    }
+    @Override public void applyBackground() { bg.applyWindowMode(store.wallpaper()); }
 }
