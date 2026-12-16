@@ -155,11 +155,11 @@ WebView under the native UI, with the moon as the fallback.
 - The debug APK contains `assets/reactor/index.html`, `base.html`, `launcher_bridge.js` and
   all seven three.js files.
 - The working `base.html` SHA-256 matches the source copy in `Downloads`.
-- GitHub Actions run `49692070748` (commit `47885a3`) green: the reactor patch check passed,
-  `testDebugUnitTest` passed (16 tests), the release APK `1.0.14` (`versionCode 14`) was
+- GitHub Actions run `49692778334` (commit `2626bdf`) green: the reactor patch check passed,
+  `testDebugUnitTest` passed (16 tests), the release APK `1.0.16` (`versionCode 16`) was
   built, and `apksigner` confirmed certificate SHA-256
   `d6f0c63088f885b65c0784f933a9a92063977b360b005531ef657ffa0a163482`. The same run
-  published the new `latest` APK (1,055,686 bytes).
+  published the new `latest` APK (1,055,782 bytes).
 
 ### Not verified
 - No device install or interaction test. WebView/WebGL startup, the 30/45/60 fps pacing,

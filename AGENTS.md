@@ -352,9 +352,9 @@ settings/permission logic does not live in `MainActivity`.
 
 ## 9. Known issues (current, honest)
 
-- **Verified by CI, not by device.** Phase R1 code run `49692070748` (commit `47885a3`) was
+- **Verified by CI, not by device.** Phase R1 code run `49692778334` (commit `2626bdf`) was
   green: `make_reactor --check` passed, `testDebugUnitTest` passed (16 tests), signed APK
-  `1.0.14` (`versionCode 14`, `targetSdk 34`), certificate SHA-256
+  `1.0.16` (`versionCode 16`, `targetSdk 34`), certificate SHA-256
   `d6f0c63088f885b65c0784f933a9a92063977b360b005531ef657ffa0a163482`. Nothing has been
   installed or exercised on a device from this environment. A docs-only follow-up may
   publish a higher build number.
