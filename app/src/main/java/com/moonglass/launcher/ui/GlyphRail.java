@@ -13,6 +13,7 @@ public final class GlyphRail extends View {
     public static final String LETTERS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final boolean[] has = new boolean[27];
+    private final String[] glyphs = new String[27];
     private final float dp;
     private float touchY = -1f;
     private int active = -1;
@@ -23,10 +24,15 @@ public final class GlyphRail extends View {
         dp = c.getResources().getDisplayMetrics().density;
         p.setTypeface(Ui.mono());
         p.setTextAlign(Paint.Align.CENTER);
-        for (int i = 0; i < 27; i++) has[i] = true;
+        for (int i = 0; i < 27; i++) {
+            has[i] = true;
+            glyphs[i] = String.valueOf(LETTERS.charAt(i));
+        }
     }
 
     public void setListener(Listener l) { listener = l; }
+
+    public String glyph(int index) { return glyphs[index]; }
 
     public void setAvailable(boolean[] h) {
         for (int i = 0; i < 27; i++) has[i] = h[i];
@@ -43,7 +49,7 @@ public final class GlyphRail extends View {
             p.setTextSize((9.5f + 8f * wave) * dp);
             if (i == active) p.setColor(Ui.ACCENT);
             else p.setColor(has[i] ? (wave > 0.05f ? 0xFFFFFFFF : 0xB0C9CCD6) : 0x40C9CCD6);
-            c.drawText(String.valueOf(LETTERS.charAt(i)), x, y + p.getTextSize() * 0.35f, p);
+            c.drawText(glyphs[i], x, y + p.getTextSize() * 0.35f, p);
         }
     }
 

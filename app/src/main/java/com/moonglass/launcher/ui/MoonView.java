@@ -1,5 +1,7 @@
 package com.moonglass.launcher.ui;
 
+import com.moonglass.launcher.sky.TimeRing;
+
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -181,7 +183,8 @@ public final class MoonView extends View {
         cal.setTimeInMillis(now);
         int hour = cal.get(Calendar.HOUR);
         int min = cal.get(Calendar.MINUTE);
-        float secF = cal.get(Calendar.SECOND) + cal.get(Calendar.MILLISECOND) / 1000f;
+        int sec = cal.get(Calendar.SECOND);
+        int ms = cal.get(Calendar.MILLISECOND);
         float tsec = (now - t0) / 1000f;
 
         radialT += radial ? 0.13f : -0.13f;
@@ -259,8 +262,7 @@ public final class MoonView extends View {
         for (int i = 0; i < 60; i++) {
             boolean major = i % 5 == 0;
             float len = R * (major ? 0.075f : 0.04f);
-            boolean passed = i <= min;
-            int a = (int) ((passed ? 190 : 52) * ringA);
+            int a = TimeRing.tickAlpha(i, min, ringA);
             line.setColor(Color.argb(a, 0x8F, 0xF5, 0xE4));
             line.setStrokeWidth((major ? 1.6f : 1f) * dp);
             canvas.drawLine(cx + COS[i] * rr, cy + SIN[i] * rr, cx + COS[i] * (rr + len), cy + SIN[i] * (rr + len), line);
@@ -269,7 +271,7 @@ public final class MoonView extends View {
         rect.set(cx - rr + R * 0.045f, cy - rr + R * 0.045f, cx + rr - R * 0.045f, cy + rr - R * 0.045f);
         line.setStrokeWidth(2.4f * dp);
         line.setColor(Color.argb(aAccent, 0x8F, 0xF5, 0xE4));
-        canvas.drawArc(rect, -90, (min + secF / 60f) * 6f, false, line);
+        canvas.drawArc(rect, -90, TimeRing.minuteSweep(min, sec, ms), false, line);
 
         // slow rotating outer arcs
         float ro = R * 1.46f;
@@ -278,12 +280,12 @@ public final class MoonView extends View {
         line.setColor(Color.argb((int) (30 * ringA), 255, 255, 255));
         canvas.drawCircle(cx, cy, ro, line);
         line.setColor(Color.argb((int) (120 * ringA), 255, 255, 255));
-        float rot = (tsec * 6f) % 360f;
+        float rot = TimeRing.outerArcRotation(tsec);
         for (int k = 0; k < 3; k++) canvas.drawArc(rect, rot + k * 120f, 54f, false, line);
         // counter-rotating dot ring
         float rd = R * 1.35f;
         fill.setColor(Color.argb((int) (80 * ringA), 200, 230, 255));
-        float rot2 = (float) Math.toRadians(-tsec * 3f);
+        float rot2 = (float) Math.toRadians(TimeRing.dotRingAngle(tsec));
         for (int k = 0; k < 24; k++) {
             double a = rot2 + k * Math.PI / 12.0;
             canvas.drawCircle(cx + (float) Math.cos(a) * rd, cy + (float) Math.sin(a) * rd, 1.1f * dp, fill);
@@ -292,10 +294,10 @@ public final class MoonView extends View {
         // hour runes
         float rh = R * 1.68f;
         for (int i = 0; i < 12; i++) {
-            double a = Math.toRadians(i * 30 - 90);
+            double a = Math.toRadians(TimeRing.hourRuneAngle(i));
             float x = cx + (float) Math.cos(a) * rh, y = cy + (float) Math.sin(a) * rh;
             boolean cur = (i == hour);
-            float sz = R * (cur ? 0.17f : 0.105f);
+            float sz = TimeRing.hourRuneSize(R, cur);
             line.setStrokeWidth((cur ? 1.9f : 1.2f) * dp);
             line.setColor(cur ? Color.argb(aAccent, 0x8F, 0xF5, 0xE4) : Color.argb((int) (130 * ringA), 0xC9, 0xCC, 0xD6));
             Runes.draw(canvas, i + 1, x, y, sz, line);
@@ -311,10 +313,10 @@ public final class MoonView extends View {
         rect.set(cx - rb, cy - rb, cx + rb, cy + rb);
         line.setStrokeWidth(2f * dp);
         line.setColor(Color.argb((int) (50 * ringA), 255, 255, 255));
-        canvas.drawArc(rect, 150, 120, false, line);
+        canvas.drawArc(rect, TimeRing.BATTERY_ARC_START, TimeRing.BATTERY_ARC_SWEEP, false, line);
         int bc = battery > 20 ? 0x8FF5E4 : 0xFFC27A;
         line.setColor(Color.argb(aAccent, (bc >> 16) & 255, (bc >> 8) & 255, bc & 255));
-        canvas.drawArc(rect, 150 + 120f * (1f - battery / 100f), 120f * battery / 100f, false, line);
+        canvas.drawArc(rect, TimeRing.batteryStart(battery), TimeRing.batterySweep(battery), false, line);
 
         // ---- radial launcher overlay ----
         if (radialT > 0.01f) {
