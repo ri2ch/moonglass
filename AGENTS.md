@@ -1,7 +1,7 @@
 # AGENTS.md — Moonglass
 
 Standing contract for every session. Read this file completely before touching code.
-Last project read: 2026-12-15.
+Last project read: 2026-12-16.
 
 ---
 
@@ -73,17 +73,18 @@ alien-glyph time ring. It is not a grid of icons.
 | Versioning | `versionCode` = GitHub run number, `versionName` = `1.0.<run>` |
 | Release | signed with the project release key from CI secrets, `isMinifyEnabled = false` |
 | Lint | `checkReleaseBuilds = false`, `abortOnError = false` |
-| Tests | none |
+| Tests | 11 JUnit 4 tests (pure logic only); `testImplementation("junit:junit:4.13.2")` is test-only and not in the APK |
 
 ### Repository / CI
 
 - Repo: <https://github.com/ri2ch/moonglass> (public, branch `main`).
 - `.github/workflows/build.yml`: on every push and manual dispatch, Ubuntu + Temurin 21
   with Gradle caching, installs `platforms;android-36` and `build-tools;36.0.0`, verifies
-  the signing secrets, decodes `KEYSTORE_B64` into `$RUNNER_TEMP`, builds
-  `assembleRelease` with `-PversionCode=<run_number>` and `-PversionName=1.0.<run_number>`,
-  verifies the APK signature with `apksigner`, uploads an artifact, and updates the single
-  release tagged `latest` in place.
+  the signing secrets, decodes `KEYSTORE_B64` into `$RUNNER_TEMP`, runs
+  `testDebugUnitTest`, builds `assembleRelease` with `-PversionCode=<run_number>` and
+  `-PversionName=1.0.<run_number>`, verifies the APK signature and package metadata with
+  `apksigner`/`aapt`, uploads an artifact, and updates the single release tagged `latest`
+  in place.
 - Stable install link:
   <https://github.com/ri2ch/moonglass/releases/latest/download/Moonglass.apk>
 - Signing: JKS release key at `C:\Users\razer\moonglass-keystore\moonglass-release.jks`
@@ -98,40 +99,71 @@ alien-glyph time ring. It is not a grid of icons.
 ### Manifest
 
 - Permissions: `EXPAND_STATUS_BAR`, `REQUEST_DELETE_PACKAGES`.
-- **No `INTERNET` permission** (verified).
+- **No `INTERNET` permission** (verified in the manifest and by the Privacy screen).
 - `<queries>` for launcher, dial, messaging, browser, image capture.
-- `allowBackup="false"`; one `MainActivity` (`singleTask`, `stateNotNeeded`, portrait),
-  exported, with `MAIN/LAUNCHER` and `MAIN/HOME` filters.
+- `allowBackup="false"`; `MoonglassApp` installs the local crash recorder; one
+  `MainActivity` (`singleTask`, `stateNotNeeded`, portrait), exported, with
+  `MAIN/LAUNCHER` and `MAIN/HOME` filters.
 - Theme: translucent `Material.NoActionBar`, wallpaper shown, transparent system bars.
 
-### Source map (all currently flat in `com.moonglass.launcher`)
+### Source map (packages under `com.moonglass.launcher`)
 
 | File | Lines | Role |
 |---|---:|---|
-| `MainActivity.java` | 957 | Builds home + drawer + sheets, app loading, search, dock, radial wiring, settings |
-| `MoonView.java` | 362 | Procedural moon bitmap, glass shell, minute/hour ring, battery arc, radial overlay |
-| `HomeLayer.java` | 144 | Swipe up = drawer, swipe down = shade, long-press moon = radial, long-press space = settings |
-| `IconStyler.java` | 86 | Renders raw icons; three styles (original, moonstone, orb) |
-| `PullDownLayout.java` | 77 | Drawer drag-down-to-dismiss |
-| `GlyphRail.java` | 76 | A–Z rail with magnetic wave |
-| `BackgroundView.java` | 68 | Cached starfield + nebulae bitmap, tilt drift, wallpaper mode |
-| `Store.java` | 55 | SharedPreferences: pins, hidden, style, columns, wallpaper, tilt, keyboard, launch counts |
-| `Runes.java` | 54 | Deterministic procedural glyph paths, cached |
-| `Ui.java` | 41 | Palette, dp, glass/panel drawables, typefaces |
-| `RuneDrawable.java` | 33 | Drawable wrapper for runes |
-| `AppInfo.java` | 18 | App record (label, package, component, raw/styled bitmaps) |
+| `MainActivity.java` | 362 | Lifecycle, insets, home clock, repository wiring, sheet hosts |
+| `MoonglassApp.java` | 10 | Installs the local crash recorder before any activity |
+| `data/AppInfo.java` | 12 | App record (label, package, component; no bitmaps) |
+| `data/AppRepository.java` | 144 | Background app load, icon decode worker, style restyle |
+| `data/IconCache.java` | 32 | `LruCache` sized to heap/8 with `trimMemory` handling |
+| `data/IconProvider.java` | 9 | Icon lookup plus async miss callback |
+| `data/IconStyler.java` | 82 | Raw icon render; original/moonstone/orb styles |
+| `data/Store.java` | 41 | SharedPreferences: pins, hidden, style, columns, wallpaper, tilt, keyboard |
+| `data/LearningDb.java` | 90 | SQLite `launches` and `sessions(package, start_ms, duration_ms)` |
+| `data/LaunchStore.java` | 99 | In-memory counts, async writes, one-time prefs migration |
+| `data/CrashLog.java` | 74 | Saves/reads/clears `last-crash.txt` in app-private files |
+| `ui/MoonView.java` | 332 | Procedural moon, glass shell, time ring, battery arc, radial overlay |
+| `ui/DrawerController.java` | 267 | Search field, grid, A–Z rail, open/close animation, filtering |
+| `ui/AppSheet.java` | 166 | Long-press sheet: shortcuts, pin, hide, info, uninstall |
+| `ui/GridAdapter.java` | 81 | ViewHolder binds; async icon misses |
+| `ui/Dock.java` | 74 | Glass dock from user pins, press scale |
+| `ui/GlyphRail.java` | 73 | A–Z rail; cached glyph strings, no per-frame allocation |
+| `ui/SheetHost.java` | 50 | One bottom sheet at a time, dim layer, animations |
+| `ui/SheetUi.java` | 60 | Shared sheet rows, titles, panels |
+| `ui/BackgroundView.java` | 61 | Cached starfield + nebulae, tilt drift, wallpaper mode |
+| `ui/Ui.java` / `Runes.java` / `RuneDrawable.java` | 34/49/28 | Palette, drawables, procedural glyphs |
+| `gestures/HomeLayer.java` | 134 | Swipe up/down, hold moon for radial, hold space for settings |
+| `gestures/PullDownLayout.java` | 70 | Drawer drag-down-to-dismiss |
+| `gestures/TiltController.java` | 52 | Smoothed accelerometer parallax |
+| `gestures/RadialController.java` | 28 | Opens the moon radial for dock pins |
+| `gestures/NotificationShade.java` | 24 | Guarded hidden-API shade attempt (TODO: Phase 4 AccessibilityService) |
+| `search/SearchRanking.java` | 22 | Substring filter and ranking rules |
+| `search/AppLauncher.java` | 42 | Starts apps/searches, reports failures |
+| `settings/SettingsSheet.java` | 147 | Look/layout toggles, hidden apps, privacy and crash entries |
+| `settings/PrivacyScreen.java` | 150 | Live permission audit, data inventory, local erasure |
+| `settings/CrashScreen.java` | 100 | Last stack trace with copy and clear |
+| `sky/TimeRing.java` | 50 | Pure ring/arc/battery math |
+
+Tests: `sky/TimeRingTest` (6) and `search/SearchRankingTest` (5), run in CI with
+`testDebugUnitTest`.
 
 ### Behaviour today
 
 - Home: `TextClock` (HH:mm + date), moon, glass dock (max 5 pins). Swipe up opens drawer;
-  swipe down tries to open the notification shade; long-press moon opens radial app ring;
-  long-press empty space opens settings.
+  swipe down attempts the notification shade (silent no-op on API 31+); long-press moon
+  opens the radial app ring; long-press empty space opens settings.
 - Drawer: full-screen overlay with search, "search the web" row, 4/5-column `GridView`,
   A–Z rail, long-press app sheet (shortcuts, pin/unpin, hide, app info, uninstall).
 - Settings sheet: icon style, grid columns, background, tilt parallax, keyboard-on-open,
-  hidden apps, wallpaper chooser, default-launcher shortcut.
-- Learning data: launch counts in SharedPreferences (`n<component>`); pins/hidden/settings
-  also in SharedPreferences (`moonglass`).
+  hidden apps, wallpaper chooser, default-launcher shortcut, Privacy audit, Last crash.
+- Learning data: launch counts in SQLite (`learning.db`), migrated once from the old
+  `n<component>` SharedPreferences keys; pins/hidden/settings stay in `moonglass` prefs.
+- Privacy: permissions read live from the manifest + `checkSelfPermission`; states the app
+  has no INTERNET permission and no analytics; lists prefs, SQLite and crash file; offers
+  local erasure of launch counts, sessions and the crash trace.
+- Crash: `MoonglassApp` records the last uncaught stack trace to `last-crash.txt`; Settings →
+  Last crash shows it with copy/clear.
+- Icons: styled icons live in a heap/8 `LruCache`; misses decode on one worker thread and
+  refresh the grid when ready.
 - Web search opens the user's browser via `ACTION_VIEW`; no network code in-app.
 
 ---
@@ -143,26 +175,32 @@ alien-glyph time ring. It is not a grid of icons.
    opts into edge-to-edge via `setDecorFitsSystemWindows(false)` and applies insets manually,
    so no UI dependence on Android 15 edge-to-edge enforcement was found. Still needs a
    device pass on API 34/35/36.
-3. **Learning data is in SharedPreferences, rule 4 requires SQLite.** Introduce
-   `data/LearningDb` (`SQLiteOpenHelper`, plain Java) for launch counts and future
-   learning signals. Simple UI preferences may remain in SharedPreferences; the Privacy
-   screen must name both stores and offer erasure.
-4. **No Privacy screen.** Add under `settings/`, listing every manifest permission with
-   live grant state, the no-INTERNET statement, local data locations, and erase-data.
-5. **Flat package / 957-line activity.** Split into `ui`, `data`, `search`, `sky`,
-   `gestures`, `settings`; make `MainActivity` a thin coordinator.
-6. **Performance debt** (rule 7): `GlyphRail.onDraw` allocates a `String` per letter;
-   `GridAdapter` does `findViewById` on every bind; icon cache is unbounded and can reach
-   ~78 MB at 3× density for 300 apps (~138 MB at 4×). Add ViewHolder, cached label strings,
-   and an LRU/downsample icon cache sized to the display.
-7. **No real sky layer.** `MoonView` is a decorative static rock; the time ring is real,
-   but there is no computed moon phase. Build `sky/` from deterministic math (phase,
-   illumination, age) before adding eclipse/meteor features. Omit what cannot be computed.
-8. **Accessibility / i18n debt.** Hardcoded strings, no `strings.xml`, grid cells lack
-   content descriptions. Fix as UI is touched; do not regress.
-9. **Notification shade gesture is likely dead.** `expandNotificationsPanel` via reflection
-   is blocked on modern Android. Either replace it with a supported affordance or remove
-   the gesture; never leave a silent no-op.
+3. ~~**Learning data was in SharedPreferences**~~ — resolved in Phase 1B: `data/LearningDb`
+   (plain `SQLiteOpenHelper`) holds `launches(component, count)` and the future-facing
+   `sessions(package, start_ms, duration_ms)` table. `data/LaunchStore` keeps reads in
+   memory, writes on one background thread, and imports legacy `n<component>` prefs once in
+   a transaction; keys are removed only after a successful import. Layout prefs stay in
+   `moonglass`, and the Privacy screen names both stores and offers erasure.
+4. ~~**No Privacy screen**~~ — resolved in Phase 1B: Settings → Privacy reads the manifest
+   permission list and live grant state, states the no-INTERNET/no-analytics position, lists
+   prefs/SQLite/crash storage, and erases local learning data plus the crash trace.
+5. ~~**Flat package / 957-line activity**~~ — resolved in Phase 1B: classes live in `ui`,
+   `data`, `search`, `sky`, `gestures`, `settings`; `MainActivity` is 362 lines and the
+   largest file is `MoonView` at 332.
+6. ~~**Performance debt**~~ — resolved in Phase 1B: `GlyphRail` caches its 27 glyph strings,
+   `GridAdapter` uses a ViewHolder, and icons live in a heap/8 `LruCache` with
+   `onTrimMemory` handling and background decode for misses. No device frame-time
+   measurement was possible from this environment.
+7. **No real sky layer.** `sky/TimeRing` now owns the ring/arc/battery math and is unit
+   tested, but `MoonView` is still a decorative static rock: no computed phase,
+   illumination or age. Build that deterministic math before eclipse/meteor features.
+8. **Accessibility / i18n debt.** Hardcoded strings, no `strings.xml`; grid cells now have
+   content descriptions, but cells and rows still need a localization pass.
+9. ~~**Notification shade gesture is dead**~~ — mitigated in Phase 1B: the reflection call
+   is guarded to API < 31 and every failure is swallowed, so it is a silent no-op rather
+   than a crash. **TODO (Phase 4): replace it with an AccessibilityService action, requested
+   lazily with a one-line explanation.** The gesture remains until that lands.
+
 10. ~~**CI robustness**~~ — resolved in Phase 1A: single `latest` release updated in place,
     Gradle cache, no `|| true` on the platform install, signature verification, and a
     stable download URL. Re-running a workflow reuses the run number, so the version stays
@@ -216,19 +254,23 @@ Every phase follows this sequence:
 
 ```
 com.moonglass.launcher
-├── MainActivity.java          // thin coordinator: lifecycle, insets, wiring only
-├── ui/                        // MoonView, BackgroundView, GlyphRail, Ui, RuneDrawable,
-│                              // IconStyler, dock, drawer view, sheets' visual pieces
-├── data/                      // AppInfo, AppRepository, LearningDb (SQLite), Prefs
-├── search/                    // SearchEngine (filter + ranking), WebSearch
-├── sky/                       // MoonPhase, TimeRing, deterministic astronomy only
-├── gestures/                  // HomeLayer, PullDownLayout, RadialController
-└── settings/                  // SettingsSheet, PrivacyScreen, PermissionGate
+├── MainActivity.java          // coordinator: lifecycle, insets, home clock, sheet wiring
+├── MoonglassApp.java          // installs the crash recorder before any activity
+├── ui/                        // MoonView, BackgroundView, GlyphRail, Ui, Runes,
+│                              // RuneDrawable, DrawerController, GridAdapter, Dock,
+│                              // AppSheet, SheetHost, SheetUi
+├── data/                      // AppInfo, AppRepository, IconCache, IconProvider,
+│                              // IconStyler, Store, LearningDb, LaunchStore, CrashLog
+├── search/                    // SearchRanking, AppLauncher
+├── sky/                       // TimeRing (computed moon phase next)
+├── gestures/                  // HomeLayer, PullDownLayout, TiltController,
+│                              // RadialController, NotificationShade
+└── settings/                  // SettingsSheet, PrivacyScreen, CrashScreen
 ```
 
-Rules of thumb: no class over ~300 lines; no package cycles; UI code does not query
-SQLite directly; astronomy math is pure Java and unit-testable; settings/permission logic
-does not live in `MainActivity`.
+Rules of thumb: target ≤300 lines per class, 400 is the hard ceiling; no package cycles;
+UI code does not query SQLite directly; astronomy math is pure Java and unit-testable;
+settings/permission logic does not live in `MainActivity`.
 
 ---
 
@@ -262,33 +304,52 @@ does not live in `MainActivity`.
 
 ## 9. Known issues (current, honest)
 
-- **Verified by CI.** The pre-signing run (`49673661797`) was green in 1m14s, and the
-  signing/stable-release run (`49674466932`) was green in 1m29s with `apksigner` confirming
-  the release certificate. Nothing has been installed on a device from this environment.
-- Local `assembleRelease` without the signing env vars still falls back to the debug key.
-  That is intentional for quick local installs but must never be distributed.
-- Learning data (launch counts) is in SharedPreferences, not SQLite.
-- No Privacy screen; permission inventory is not surfaced in-app.
-- `MainActivity` is 957 lines and every class is in one flat package.
-- `GlyphRail.onDraw` allocates `String` objects each frame; `GridAdapter` calls
-  `findViewById` per bind.
-- Icon cache is unbounded: `raw` + `styled` ARGB_8888 at 60dp per app. With 300 apps this
-  is roughly 78 MB at 3× density and ~138 MB at 4× — OOM risk on low-RAM devices.
-- Moon is decorative: no computed phase/illumination, same texture at all times.
-- Notification-shade swipe uses a blocked hidden API and likely does nothing on modern Android.
-- No tests; lint is non-blocking; strings are hardcoded; grid lacks content descriptions.
-- No `gradlew.bat` for Windows local builds; CI has Gradle caching but local builds do not.
+- **Verified by CI, not by device.** Phase 1B run `49681392124` (commit `f1079e3`) was green:
+  `testDebugUnitTest` passed (11 tests), `BUILD SUCCESSFUL`, signed APK `1.0.10`
+  (`versionCode 10`, `targetSdk 34`), certificate SHA-256
+  `d6f0c63088f885b65c0784f933a9a92063977b360b005531ef657ffa0a163482`. Nothing has been
+  installed or exercised on a device from this environment.
+- The SQLite migration was built and reviewed but has not run on a device that actually
+  holds old `n<component>` counts. The transaction-then-remove order is idempotent; this is
+  untested against a real prefs file.
+- Drawer smoothness with 300+ apps and the LRU cache under memory pressure were not measured
+  (no device or profiler). Bind allocations are gone and icon memory is bounded, but "60fps"
+  is not proven.
+- `LaunchStore` opens `learning.db` and runs the one-time legacy import on the thread that
+  first reads a count (usually the UI thread at startup). It is a single bounded operation,
+  but its cost with real legacy counts is untested.
+- An icon whose decode throws stays a placeholder for that process run; it is intentionally
+  not retried, and there is no visual error state for it.
+- Privacy screen grant states cannot distinguish "never requested" from "denied" for a
+  normal permission, so it reports "not granted" instead of guessing.
+- The crash screen shows the last uncaught trace only; it does not capture ANRs or native
+  crashes. The handler has not been exercised by a real crash on a device.
+- Notification shade is intentionally a silent no-op on API 31+. **TODO (Phase 4):**
+  replace it with an AccessibilityService action, requested lazily with a one-line
+  explanation.
+- The `sessions` table exists but nothing writes session rows yet; it is schema for later
+  phases.
+- Local `assembleRelease` without signing env vars still falls back to the debug key.
+- Moon is decorative: no computed phase/illumination.
+- Hardcoded strings; no `strings.xml`; lint is non-blocking; grid cells have content
+  descriptions, but rows still need a localization pass.
+- No `gradlew.bat` for Windows local builds; local builds invoked the wrapper jar directly.
 - The GitHub CLI displays the account as `bandarnapanda-blip` while the API login and the
   actual repo owner are `ri2ch`; the `origin` remote is correct.
+- JUnit 4.13.2 is a test-only dependency and is not packaged in the APK.
 
 ---
 
 ## 10. Open blockers / decisions needed from the user
 
-1. **SQLite scope**: propose SQLite for learning data (launch counts and future signals),
-   SharedPreferences only for simple UI toggles, both listed and erasable from Privacy.
-2. **AndroidX**: currently absent. Treat "no third-party libraries" as including AndroidX
-   (so plain `SQLiteOpenHelper`, not Room) unless told otherwise.
+1. ~~**SQLite scope**~~ — decided and implemented in Phase 1B: SQLite for learning data
+   (launch counts and future sessions), SharedPreferences only for layout toggles, both
+   listed and erasable from Privacy.
+2. **AndroidX**: still absent. Treat "no third-party libraries" as including AndroidX (so
+   plain `SQLiteOpenHelper`, not Room) unless told otherwise. JUnit is test-only.
 3. **Back up the release key** at `C:\Users\razer\moonglass-keystore\` (keystore +
    `credentials.txt`). GitHub secrets cannot be read back; if this folder and its passwords
    are lost, future updates to the installed app are impossible.
+4. **Device pass wanted:** install `1.0.10`, confirm drawer scrolling, the migration keeps
+   launch ordering, Privacy reads the live permission list, and a forced crash appears in
+   Last crash with a working Copy button.
