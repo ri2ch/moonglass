@@ -4,11 +4,15 @@ import com.moonglass.launcher.data.AppInfo;
 import com.moonglass.launcher.data.AppRepository;
 import com.moonglass.launcher.data.IconProvider;
 import com.moonglass.launcher.data.IconStyler;
+import com.moonglass.launcher.data.LaunchStore;
 import com.moonglass.launcher.data.Store;
 import com.moonglass.launcher.gestures.HomeLayer;
+import com.moonglass.launcher.gestures.NotificationShade;
 import com.moonglass.launcher.gestures.RadialController;
 import com.moonglass.launcher.gestures.TiltController;
 import com.moonglass.launcher.search.AppLauncher;
+import com.moonglass.launcher.settings.CrashScreen;
+import com.moonglass.launcher.settings.PrivacyScreen;
 import com.moonglass.launcher.settings.SettingsSheet;
 import com.moonglass.launcher.ui.AppSheet;
 import com.moonglass.launcher.ui.BackgroundView;
@@ -51,7 +55,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity implements IconProvider, AppLauncher.Host,
-        SettingsSheet.Host, AppSheet.Host {
+        SettingsSheet.Host, AppSheet.Host, PrivacyScreen.Host, CrashScreen.Host {
 
     private Store store;
     private LauncherApps la;
@@ -70,6 +74,9 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
     private Dock dockBuilder;
     private AppLauncher launcher;
     private AppRepository repository;
+    private LaunchStore launches;
+    private PrivacyScreen privacy;
+    private CrashScreen crashScreen;
     private RadialController radial;
     private SheetHost sheets;
     private SettingsSheet settingsSheet;
@@ -89,6 +96,9 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
         store = new Store(this);
         launcher = new AppLauncher(this, this);
         repository = new AppRepository(this);
+        launches = new LaunchStore(this);
+        privacy = new PrivacyScreen(this, launches, this);
+        crashScreen = new CrashScreen(this, this);
         la = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);
         pm = getPackageManager();
 
@@ -241,7 +251,7 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
     }
 
     private void buildDrawer() {
-        drawer = new DrawerController(this, store, all, shown, this,
+        drawer = new DrawerController(this, store, launches, all, shown, this,
                 new DrawerController.Listener() {
             @Override public void onLaunch(AppInfo app) { launch(app); }
             @Override public void onLongPress(AppInfo app) { showAppSheet(app); }
@@ -331,7 +341,7 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
     private void refilter() { drawer.refilter(); }
 
     private void launch(AppInfo app) {
-        launcher.launch(app, () -> store.bump(app.key));
+        launcher.launch(app, () -> launches.bump(app.key));
     }
 
     private void webSearch(String query) { launcher.webSearch(query); }
@@ -354,14 +364,8 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
     // drawer
     // =========================================================================================
 
-    private void openShade() {
-        try {
-            Object sbm = getSystemService("statusbar");
-            Class.forName("android.app.StatusBarManager").getMethod("expandNotificationsPanel").invoke(sbm);
-        } catch (Throwable ignored) { }
-    }
+    private void openShade() { NotificationShade.open(this); }
 
-    // =========================================================================================
     // sheets (long-press menu + settings)
     // =========================================================================================
 
@@ -374,6 +378,12 @@ public class MainActivity extends Activity implements IconProvider, AppLauncher.
     }
 
     // ---- sheet hosts -----------------------------------------------------------------------
+
+    @Override public void openPrivacy() { sheets.show(privacy.build()); }
+
+    @Override public void openCrash() { sheets.show(crashScreen.build()); }
+
+    @Override public void backToSettings() { showSettings(); }
 
     @Override public void afterLaunch() {
         sheets.hide();

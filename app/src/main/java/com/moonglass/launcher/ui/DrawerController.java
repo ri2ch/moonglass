@@ -2,6 +2,7 @@ package com.moonglass.launcher.ui;
 
 import com.moonglass.launcher.data.AppInfo;
 import com.moonglass.launcher.data.IconProvider;
+import com.moonglass.launcher.data.LaunchStore;
 import com.moonglass.launcher.data.Store;
 import com.moonglass.launcher.gestures.PullDownLayout;
 import com.moonglass.launcher.search.SearchRanking;
@@ -47,6 +48,7 @@ public final class DrawerController {
 
     private final Activity activity;
     private final Store store;
+    private final LaunchStore launches;
     private final List<AppInfo> all;
     private final List<AppInfo> shown;
     private final Listener listener;
@@ -62,10 +64,12 @@ public final class DrawerController {
 
     private boolean open;
 
-    public DrawerController(Activity activity, Store store, List<AppInfo> all,
-                            List<AppInfo> shown, IconProvider icons, Listener listener) {
+    public DrawerController(Activity activity, Store store, LaunchStore launches,
+                            List<AppInfo> all, List<AppInfo> shown, IconProvider icons,
+                            Listener listener) {
         this.activity = activity;
         this.store = store;
+        this.launches = launches;
         this.all = all;
         this.shown = shown;
         this.listener = listener;
@@ -193,8 +197,8 @@ public final class DrawerController {
         }
         if (!q.isEmpty()) {
             Collections.sort(shown, (x, y) -> SearchRanking.compare(q,
-                    x.lower, x.label, store.launches(x.key),
-                    y.lower, y.label, store.launches(y.key)));
+                    x.lower, x.label, launches.count(x.key),
+                    y.lower, y.label, launches.count(y.key)));
         }
         adapter.notifyDataSetChanged();
         rail.setVisibility(q.isEmpty() ? View.VISIBLE : View.INVISIBLE);

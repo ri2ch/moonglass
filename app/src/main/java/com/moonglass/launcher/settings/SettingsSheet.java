@@ -1,6 +1,7 @@
 package com.moonglass.launcher.settings;
 
 import com.moonglass.launcher.data.AppInfo;
+import com.moonglass.launcher.data.CrashLog;
 import com.moonglass.launcher.data.Store;
 import com.moonglass.launcher.ui.SheetUi;
 import com.moonglass.launcher.ui.Ui;
@@ -30,6 +31,8 @@ public final class SettingsSheet {
         void onColumnsChanged(int columns);
         void onTiltChanged();
         void onHiddenChanged();
+        void openPrivacy();
+        void openCrash();
         void closeSheet();
         void toast(String message);
     }
@@ -102,6 +105,10 @@ public final class SettingsSheet {
             }
             host.closeSheet();
         }));
+        box.addView(SheetUi.row(activity, "Privacy", "audit", 19,
+                v -> host.openPrivacy()));
+        box.addView(SheetUi.row(activity, "Last crash",
+                CrashLog.has(activity) ? "saved" : "none", 20, v -> host.openCrash()));
 
         ScrollView scroll = new ScrollView(activity);
         scroll.setBackground(null);
